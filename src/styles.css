@@ -104,7 +104,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -206,7 +207,7 @@ select {
   cursor: pointer;
 }
 
-:is(button, select, input, a, .card):focus-visible {
+:is(button, select, input, textarea, summary, a, .card):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
@@ -269,6 +270,10 @@ select {
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+}
+
+.sync .button {
+  margin-right: 8px;
 }
 
 .sync-status {
@@ -897,6 +902,146 @@ select {
 .error-text {
   color: var(--danger);
   white-space: pre-wrap;
+}
+
+/* Issue form */
+
+.issue-form {
+  width: min(680px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 16px 48px rgb(16 24 40 / 28%);
+  overflow: hidden;
+}
+
+.issue-form::backdrop {
+  background: rgb(16 24 40 / 35%);
+}
+
+.issue-form form {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 50px);
+}
+
+.form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.form-header h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form-body {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+
+.form-body[inert] {
+  opacity: 0.6;
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+}
+
+.form-row .field {
+  flex: 1 1 0;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field-label {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.field-hint {
+  margin-left: 6px;
+  color: var(--faint);
+  font-weight: 400;
+}
+
+.field :is(input, select, textarea) {
+  width: 100%;
+  max-width: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.field input {
+  height: 28px;
+  padding: 0 8px;
+}
+
+.field textarea {
+  display: block;
+  min-height: 56px;
+  padding: 6px 8px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.form-more summary {
+  width: fit-content;
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.form-more .field {
+  margin-top: 12px;
+}
+
+.form-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.form-footer .button {
+  height: 32px;
+  padding: 0 14px;
+}
+
+.form-footer .button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.form-message {
+  flex: 1;
+  margin: 0;
+  color: var(--danger);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.form-message.warn {
+  color: var(--warn);
 }
 
 /* Markdown from issue text */

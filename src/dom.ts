@@ -47,9 +47,11 @@ const ICONS = {
   close: "M4 4l8 8M12 4l-8 8",
   comment: "M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z",
   copy: "M5.5 5.5h7v7h-7zM3.5 10.5v-7h7",
+  edit: "M10.5 2.5l3 3l-7.5 7.5l-3.5.5l.5-3.5zM9 4l3 3",
   folder: "M1.5 4.5v8a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1H7.5L6 3.5H2.5a1 1 0 0 0-1 1z",
   graph: "M1.5 6.5h3v3h-3zM11.5 2.5h3v3h-3zM11.5 10.5h3v3h-3zM4.5 8H8M8 4v8M8 4h3.5M8 12h3.5",
   "new-window": "M2.5 2.5h11v11h-11zM2.5 5.5h11M8 7.5v4M6 9.5h4",
+  plus: "M8 3v10M3 8h10",
   refresh: "M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 2.5v3h-3",
   search: "M7 2.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9zM10.3 10.3l3.2 3.2",
 } as const;

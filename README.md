@@ -18,9 +18,16 @@ and click a box for that issue's details. Filter by text, type, priority, assign
 epic or feature. The board reloads by itself a few seconds after anything writes to the database.
 Open another window (`⌘N`) to watch a second folder side by side.
 
-The board is read-only. It reads through `bd --readonly ... --json`, so it never changes the
-database. That also means it won't migrate an old database: if `bd` reports a schema mismatch, run
-any `bd` write command in that repository first.
+**New issue** creates an issue, and the **Edit** button in the details panel changes one: title,
+type, priority, status, assignee, parent, labels, description, design, acceptance criteria and
+notes. Saving an edit sends only the fields you changed, so it doesn't undo what an agent wrote to
+another field in the meantime. If the same field changed while the form was open, the form says so
+and a second Save overwrites it. bd records the change under your name, as it does in a terminal.
+
+Reading goes through `bd --readonly ... --json`, so looking at a board never changes the database.
+That also means it won't migrate an old database: if `bd` reports a schema mismatch, run any `bd`
+write command in that repository first. Only creating and editing an issue run bd without
+`--readonly`, as `bd create` and `bd update`.
 
 ## Requirements
 
@@ -41,7 +48,8 @@ cargo test                 # backend unit tests
 cargo test -- --ignored    # also runs a test against a real bd workspace
 ```
 
-Keyboard: `/` focuses the filter, `Esc` closes the details panel and then the graph, `⌘R` reloads,
+Keyboard: `/` focuses the filter, `C` creates an issue, `E` edits the one whose details are open,
+`⌘↩` saves the form, `Esc` closes the form, the details panel and then the graph, `⌘R` reloads,
 `⌘O` opens a folder, `⌘N` opens a new window, `⌘+` and `⌘−` zoom, `⌘0` resets the zoom. Use `Ctrl`
 on Windows and Linux.
 

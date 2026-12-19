@@ -79,6 +79,20 @@ export function renderDetail(
         issue.id,
         icon("copy"),
       ),
+      // An issue the board doesn't list belongs to another database, which the app can't write.
+      ctx.issuesById.has(issue.id) &&
+        el(
+          "button",
+          {
+            type: "button",
+            class: "button",
+            "data-action": "edit-issue",
+            "data-id": issue.id,
+            title: "Edit this issue (E)",
+          },
+          icon("edit"),
+          "Edit",
+        ),
       el(
         "button",
         {

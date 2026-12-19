@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-Desktop app built on **Tauri 2** with a **vanilla TypeScript + Vite** frontend (no UI framework). It is a read-only kanban work board for a [beads](https://github.com/steveyegge/beads) (`bd`) issue database: the user opens a folder containing `.beads`, and issues are shown in columns by status, with filters and a details panel.
+Desktop app built on **Tauri 2** with a **vanilla TypeScript + Vite** frontend (no UI framework). It is a kanban work board for a [beads](https://github.com/steveyegge/beads) (`bd`) issue database: the user opens a folder containing `.beads`, and issues are shown in columns by status, with filters, a details panel, and a form to create and edit issues.
 
 ## Commands
 
@@ -22,7 +22,7 @@ pnpm dev            # frontend only; a plain browser gets a notice, since only t
 cargo check
 cargo clippy --all-targets
 cargo test                 # unit tests
-cargo test -- --ignored    # also the live test, which needs bd on PATH and creates a throwaway workspace
+cargo test -- --ignored    # also the live tests, which need bd on PATH and create throwaway workspaces
 cargo test <name>          # run a single Rust test
 ```
 
@@ -45,12 +45,18 @@ Beads 1.x stores issues in Dolt (`.beads/embeddeddolt` or a `bd`-managed `dolt s
 
 | Tauri command    | bd invocation                                                      | Used for                                           |
 | ---------------- | ------------------------------------------------------------------ | -------------------------------------------------- |
-| `open_workspace` | `where`, `statuses`                                                | `.beads` path, ID prefix, status → category map    |
+| `open_workspace` | `where`, `statuses`, `types`                                       | `.beads` path, ID prefix, status → category map, issue types |
 | `load_board`     | `list --all --limit 0`, `blocked`                                  | every issue, and which open issues are blocked     |
 | `load_issue`     | `show --id=<id> --include-comments --include-dependents --brief-deps` | details panel: comments and incoming links      |
 | `change_marker`  | none: mtime of `.beads/last-touched` / `issues.jsonl`              | cheap change detection, polled every 2 s           |
 
 `new_window` is the one command that doesn't touch bd: it opens another window from the `tauri.conf.json` window config, labeled `board-N` (the first window is `main`). Only `main` reopens the last folder at startup.
+
+### Writing beads
+
+Two commands change the database, and they are the only ones that run bd without `--readonly`: `create_issue` (`bd create`) and `update_issue` (`bd update ... -- <id>`). Both take an `IssueFields` struct in which a field left out is left alone and an empty string clears it; labels go as `add_labels` / `remove_labels`. Values are passed as `--flag=value` and the ID after `--`, so text that starts with a dash is never read as a flag. bd names the actor itself (`BEADS_ACTOR`, else git's `user.name`). Anything else that writes (comments, dependencies, closing with a reason, deleting) is not built.
+
+The form (`form.ts`) sends an edit as the difference between what its controls held when it opened and what they hold at Save, never the whole issue: agents write to the same issues, and a field the user didn't touch must not be written back stale. `overwritten()` in `edit.ts` finds fields that both the user and someone else changed, and the form asks for a second Save before overwriting them. After a write the form stays up until `refreshAfterWrite()` has reloaded the board.
 
 Dolt's own files change on every read, so their mtimes are useless for change detection; `last-touched` changes only on writes. The frontend also reloads every 60 s and on window focus, for changes that leave no marker.
 
@@ -63,6 +69,7 @@ The GUI app does not inherit the shell's `PATH` when launched from Finder, so `b
 - `render.ts` (columns and cards), `detail.ts` (details panel), `markdown.ts` (sanitized markdown, issue IDs turned into links), `format.ts` (times, initials).
 - `graph.ts`: pure logic for the dependency graph the details panel's Graph button opens; tested in `graph.test.ts`. It walks the links in `bd list`'s `dependencies` (every type) from one issue, toward its dependencies or its dependents as in `bd dep tree --direction`, and lays them out in columns left to right: longest-path columns, bend points where a link skips a column, barycenter ordering, then least-squares vertical placement. `graph-view.ts` draws it: HTML boxes over an SVG of links colored by dependency type (`.link-<type>` in `styles.css`). The graph covers the board; the details panel opens beside it, through a sibling selector, so `#graph` must stay after `#detail` in `index.html`.
 - `wheel.ts`: lets a mouse wheel scroll the board and the graph sideways wherever nothing under the pointer scrolls up and down (a short column, a wide but short graph); tested in `wheel.test.ts`. Shift-wheel and trackpad swipes are left to the webview, and Ctrl- or ⌘-wheel to zooming.
+- `edit.ts`: pure logic for the issue form (form values from an issue, the fields to send bd for a create or an edit, overwrite detection, status and parent choices); tested in `edit.test.ts`. `form.ts` draws the form in a modal `<dialog>` and owns its events: `main.ts`'s document-level click and key handlers return early while it is open.
 - `features.ts`: build-time toggles for hidden features, all off by default. `leases` gates the "stale" card badge and the "Lease expires" detail row.
 - `main.ts`: state, events, keyboard shortcuts, refresh loop. Recent folders, the "done" window, the "Hide on hold" toggle and the zoom level are kept in `localStorage`, which all windows share; a `storage` listener picks up another window's changes. A `generation` counter drops answers that arrive after the user switched workspace.
 

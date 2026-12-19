@@ -18,8 +18,11 @@
           <select id="recent" aria-label="Recent folders" hidden></select>
           <span id="workspace-path" class="workspace-path"></span>
         </div>
-        <div class="sync" title="The board reloads by itself when bd writes to this database">
-          <span id="sync-status" class="sync-status" aria-live="polite"></span>
+        <div class="sync">
+          <button type="button" id="new-issue" class="button" data-action="new-issue" title="New issue (C)" hidden>
+            New issue
+          </button>
+          <span id="sync-status" class="sync-status" aria-live="polite" title="The board reloads by itself when bd writes to this database"></span>
           <button type="button" id="refresh" class="icon-button" data-action="refresh" aria-label="Refresh" title="Refresh (⌘R)"></button>
           <button type="button" id="new-window" class="icon-button" data-action="new-window" aria-label="New window" title="New window (⌘N)"></button>
         </div>
@@ -61,7 +64,7 @@
 
     <div id="empty" class="empty-state" hidden>
       <h1>Open a beads database</h1>
-      <p>Choose a folder that contains a <code>.beads</code> directory. The board reads it with <code>bd</code> and never changes it.</p>
+      <p>Choose a folder that contains a <code>.beads</code> directory. The board reads it with <code>bd</code>, and changes it only when you create or edit an issue.</p>
       <button type="button" id="empty-open" class="button primary" data-action="open-folder">Open folder…</button>
     </div>
 

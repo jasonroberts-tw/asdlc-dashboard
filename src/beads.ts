@@ -64,6 +64,28 @@ export interface Workspace {
   beads_dir: string;
   prefix: string;
   status_categories: Record<string, StatusCategory>;
+  /** The types an issue can have, built-in and custom. */
+  issue_types: string[];
+}
+
+/**
+ * The fields of a new issue, or the ones to change on an existing issue. A field left out keeps
+ * its value, or takes bd's default on a new issue; an empty string clears it.
+ */
+export interface IssueFields {
+  title?: string;
+  issue_type?: string;
+  priority?: number;
+  status?: string;
+  assignee?: string;
+  parent?: string;
+  description?: string;
+  design?: string;
+  acceptance_criteria?: string;
+  notes?: string;
+  /** Labels are added and removed one by one, so one added elsewhere in the meantime survives. */
+  add_labels?: string[];
+  remove_labels?: string[];
 }
 
 export interface BoardData {
@@ -80,6 +102,14 @@ export const loadBoard = (path: string) =>
 
 export const loadIssue = (path: string, id: string) =>
   invoke<IssueDetail>("load_issue", { path, id });
+
+/** Creates an issue and resolves to it, with the ID bd gave it. */
+export const createIssue = (path: string, fields: IssueFields) =>
+  invoke<Issue>("create_issue", { path, fields });
+
+/** Changes the given fields of an issue. */
+export const updateIssue = (path: string, id: string, fields: IssueFields) =>
+  invoke<Issue>("update_issue", { path, id, fields });
 
 /** Changes whenever bd writes to the workspace; null if bd has never written. */
 export const changeMarker = (beadsDir: string) =>

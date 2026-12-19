@@ -35,6 +35,24 @@ async fn load_issue(path: PathBuf, id: String) -> Result<serde_json::Value, Stri
     blocking(move || beads::load_issue(&path, &id)).await
 }
 
+/// Creates an issue. This and `update_issue` are the only commands that change the database.
+#[tauri::command]
+async fn create_issue(
+    path: PathBuf,
+    fields: beads::IssueFields,
+) -> Result<serde_json::Value, String> {
+    blocking(move || beads::create_issue(&path, &fields)).await
+}
+
+#[tauri::command]
+async fn update_issue(
+    path: PathBuf,
+    id: String,
+    fields: beads::IssueFields,
+) -> Result<serde_json::Value, String> {
+    blocking(move || beads::update_issue(&path, &id, &fields)).await
+}
+
 #[tauri::command]
 fn change_marker(beads_dir: PathBuf) -> Option<u64> {
     beads::change_marker(&beads_dir)
@@ -82,6 +100,8 @@ pub fn run() {
             open_workspace,
             load_board,
             load_issue,
+            create_issue,
+            update_issue,
             change_marker,
             new_window
         ])

@@ -5,9 +5,11 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   changeMarker,
+  createIssue,
   loadBoard,
   loadIssue,
   openWorkspace,
+  updateIssue,
   type BoardData,
   type Issue,
   type StatusCategory,
@@ -25,6 +27,8 @@ import {
 } from "./board";
 import { renderDetail, type DetailContext, type DetailState } from "./detail";
 import { el, icon } from "./dom";
+import { parentChoices, statusChoices } from "./edit";
+import { closeIssueForm, issueFormOpen, openIssueForm } from "./form";
 import { buildGraph, type GraphDirection } from "./graph";
 import { renderGraph } from "./graph-view";
 import { issueRefPattern, type IssueRefs } from "./markdown";
@@ -100,6 +104,7 @@ const recentSelect = $<HTMLSelectElement>("recent");
 const pathEl = $<HTMLElement>("workspace-path");
 const syncEl = $<HTMLElement>("sync-status");
 const refreshButton = $<HTMLButtonElement>("refresh");
+const newIssueButton = $<HTMLButtonElement>("new-issue");
 const filtersForm = $<HTMLFormElement>("filters");
 const searchInput = $<HTMLInputElement>("search");
 const typeSelect = $<HTMLSelectElement>("filter-type");
@@ -147,10 +152,12 @@ async function openFolder(root: string): Promise<void> {
       filters: clearedFilters(),
       marker: null,
     });
+    closeIssueForm();
     closeGraph();
     closeDetail();
     writeFilterControls();
     rememberRecent(root);
+    newIssueButton.hidden = false;
     pathEl.textContent = root;
     pathEl.title = root;
     // Tells windows apart in the Window menu and the app switcher.
@@ -181,6 +188,12 @@ function refresh(): Promise<void> {
     pending = { generation, promise };
   }
   return pending.promise;
+}
+
+/** Reloads after a write of our own, which a reload that is already running may have missed. */
+async function refreshAfterWrite(): Promise<void> {
+  await pending?.promise;
+  await refresh();
 }
 
 async function reload(generation: number): Promise<void> {
@@ -468,6 +481,42 @@ async function copyId(button: HTMLElement): Promise<void> {
   }, 1200);
 }
 
+// Creating and editing
+
+function newIssue(): void {
+  // An issue made while looking at one epic or feature starts out under it.
+  showIssueForm(undefined, { parent: state.filters.epic });
+}
+
+function editIssue(id: string): void {
+  const issue = state.issuesById.get(id);
+  if (issue) showIssueForm(issue);
+}
+
+function showIssueForm(issue?: Issue, defaults: { parent?: string } = {}): void {
+  const { root, workspace, data, generation } = state;
+  if (!root || !workspace || !data) return;
+  openIssueForm({
+    issue,
+    defaults,
+    types: workspace.issue_types,
+    statuses: statusChoices(categories()),
+    assignees: filterOptions(data.issues, categories()).assignees,
+    parents: parentChoices(data.issues, categories(), issue?.id),
+    latest: () => (issue ? state.issuesById.get(issue.id) : undefined),
+    save: async (fields) => {
+      const saved = issue
+        ? await updateIssue(root, issue.id, fields)
+        : await createIssue(root, fields);
+      if (generation !== state.generation) return;
+      // The form stays up until the board shows what was saved.
+      await refreshAfterWrite();
+      // The filters may hide a new issue from the board, so its details show that it exists.
+      if (!issue && generation === state.generation) void selectIssue(saved.id);
+    },
+  });
+}
+
 // Dependency graph
 
 function openGraph(id: string): void {
@@ -718,6 +767,8 @@ document.addEventListener("pointerdown", (event) => {
 
 document.addEventListener("click", (event) => {
   const target = event.target as Element;
+  // The issue form handles its own clicks.
+  if (target.closest("dialog")) return;
   const action = target.closest<HTMLElement>("[data-action]");
   if (action) {
     event.preventDefault();
@@ -733,6 +784,12 @@ document.addEventListener("click", (event) => {
         break;
       case "close-detail":
         closeDetail();
+        break;
+      case "new-issue":
+        newIssue();
+        break;
+      case "edit-issue":
+        editIssue(action.dataset.id!);
         break;
       case "copy-id":
         void copyId(action);
@@ -789,9 +846,12 @@ document.addEventListener("keydown", (event) => {
   const shortcut = (event.metaKey || event.ctrlKey) && SHORTCUTS.get(event.key.toLowerCase());
   if (shortcut) {
     event.preventDefault();
-    shortcut();
+    // Opening another folder would throw away what is in the issue form.
+    if (!(issueFormOpen() && event.key.toLowerCase() === "o")) shortcut();
     return;
   }
+  // The issue form has its own keys, Esc among them.
+  if (issueFormOpen()) return;
   if (event.key === "Escape") {
     if (event.target === searchInput && searchInput.value) {
       searchInput.value = "";
@@ -812,6 +872,18 @@ document.addEventListener("keydown", (event) => {
     searchInput.focus();
     searchInput.select();
     return;
+  }
+  if (!event.metaKey && !event.ctrlKey && !event.altKey) {
+    if (event.key === "c" && state.data) {
+      event.preventDefault();
+      newIssue();
+      return;
+    }
+    if (event.key === "e" && state.selectedId) {
+      event.preventDefault();
+      editIssue(state.selectedId);
+      return;
+    }
   }
   const card = (event.target as Element).closest?.<HTMLElement>(".card");
   if (card && (event.key === "Enter" || event.key === " ")) {
@@ -872,6 +944,7 @@ window.addEventListener("storage", (event) => {
 $<HTMLButtonElement>("open-folder").prepend(icon("folder"));
 $<HTMLButtonElement>("empty-open").prepend(icon("folder"));
 refreshButton.append(icon("refresh"));
+newIssueButton.prepend(icon("plus"));
 $<HTMLButtonElement>("new-window").append(icon("new-window"));
 $<HTMLElement>("search-icon").append(icon("search"));
 writeFilterControls();
