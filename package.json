@@ -11,16 +11,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2",
+    "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "~2.7.3",
-    "@tauri-apps/plugin-opener": "^2",
-    "dompurify": "^3.4.16",
-    "marked": "^18.0.14"
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "dompurify": "^3.5.1",
+    "marked": "^18.4.2"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2",
+    "@tauri-apps/cli": "^2.13.1",
     "typescript": "~6.0.3",
-    "vite": "^8.0.16",
-    "vitest": "^5.0.2"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }
