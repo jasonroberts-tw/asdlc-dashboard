@@ -40,13 +40,21 @@ write command in that repository first. Only creating and editing an issue run b
 ```sh
 pnpm install
 pnpm tauri dev      # run the app
-pnpm test           # frontend unit tests (vitest)
+pnpm test           # frontend tests (vitest): the logic, and the UI against a fake backend
+pnpm test:e2e       # builds the app and drives it against a real bd workspace; needs bd
 pnpm build          # type-check and build the frontend
 
 cd src-tauri
 cargo test                 # backend unit tests
-cargo test -- --ignored    # also runs a test against a real bd workspace
+cargo test -- --ignored    # the tests against a real bd workspace
 ```
+
+`pnpm test:e2e` opens the app's window for about half a minute. It is a separate build with its own app
+identifier and storage, so it leaves your recent folders and settings alone. On Linux
+without a display, run it as `xvfb-run -a pnpm test:e2e`.
+
+The CI workflow (`.github/workflows/ci.yml`) runs all of these on every push to `main` and every
+pull request: the end-to-end tests on macOS and Linux, the rest on Linux.
 
 Keyboard: `/` focuses the filter, `C` creates an issue, `E` edits the one whose details are open,
 `⌘↩` saves the form, `Esc` closes the form, the details panel and then the graph, `⌘R` reloads,
@@ -64,7 +72,8 @@ as a GitHub release.
 2. Push a matching tag, `git tag v0.2.0 && git push origin v0.2.0`, or run the Release workflow
    from the Actions tab, which tags the commit it builds.
 
-The release stays a draft until all three builds succeed; re-running the workflow reuses the draft.
+The workflow runs the CI checks first and builds nothing if they fail. The release stays a draft
+until all three builds succeed; re-running the workflow reuses the draft.
 
 The installers are not signed with a developer certificate. The macOS app is ad-hoc signed and not
 notarized, so macOS blocks the first launch: allow it under System Settings → Privacy & Security →

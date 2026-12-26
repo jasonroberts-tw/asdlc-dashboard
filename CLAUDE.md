@@ -15,14 +15,15 @@ pnpm install
 pnpm tauri dev      # run the desktop app (starts Vite on :1420, then compiles and launches the Rust shell)
 pnpm tauri build    # production bundle for the current platform
 pnpm build          # frontend only: tsc type-check + vite build to dist/
-pnpm test           # frontend unit tests (vitest, src/*.test.ts)
+pnpm test           # frontend tests (vitest, src/*.test.ts)
+pnpm test:e2e       # builds the app with the e2e feature and drives it (e2e/*.e2e.ts); needs bd on PATH
 pnpm dev            # frontend only; a plain browser gets a notice, since only the Tauri window has the backend
 
 # Rust side, run from src-tauri/
 cargo check
 cargo clippy --all-targets
 cargo test                 # unit tests
-cargo test -- --ignored    # also the live tests, which need bd on PATH and create throwaway workspaces
+cargo test -- --ignored    # the live tests, which need bd on PATH and create throwaway workspaces
 cargo test <name>          # run a single Rust test
 ```
 
@@ -30,7 +31,9 @@ No linter is configured. `tsconfig.json` has `strict`, `noUnusedLocals` and `noU
 
 Keep the npm `@tauri-apps/plugin-*` packages on the same minor version as their Rust crates (`Cargo.lock`); the Tauri CLI warns on a mismatch. That is why `@tauri-apps/plugin-dialog` uses a `~` range.
 
-Releases: `.github/workflows/release.yml` runs on a pushed `v*` tag (or manually), checks the tag against `version` in `src-tauri/tauri.conf.json`, builds on macOS (universal, ad-hoc signed), Ubuntu 22.04 and Windows with `tauri-apps/tauri-action`, uploads to a draft release, and publishes it once all three succeed. pnpm is pinned there (`version: 12`), since `package.json` has no `packageManager` field.
+CI: `.github/workflows/ci.yml` runs the frontend, Rust and end-to-end tests on pushes to `main` and on pull requests (end-to-end on macOS and Linux). `.github/install-bd.sh` pins the bd version and checksums it uses.
+
+Releases: `.github/workflows/release.yml` runs on a pushed `v*` tag (or manually), runs `ci.yml` first, checks the tag against `version` in `src-tauri/tauri.conf.json`, builds on macOS (universal, ad-hoc signed), Ubuntu 22.04 and Windows with `tauri-apps/tauri-action`, uploads to a draft release, and publishes it once all three succeed. pnpm is pinned there (`version: 12`), since `package.json` has no `packageManager` field.
 
 ## Architecture
 
@@ -74,6 +77,11 @@ The GUI app does not inherit the shell's `PATH` when launched from Finder, so `b
 - `main.ts`: state, events, keyboard shortcuts, refresh loop. Recent folders, the "done" window, the "Hide on hold" toggle and the zoom level are kept in `localStorage`, which all windows share; a `storage` listener picks up another window's changes. A `generation` counter drops answers that arrive after the user switched workspace.
 
 Link clicks are intercepted: `[data-issue]` elements open that issue, and `http(s)`/`mailto` links open in the system browser through the opener plugin. Nothing navigates the webview.
+
+### Tests of the UI
+
+- **jsdom** (`main.test.ts`, `form.test.ts`, `render.test.ts`, `detail.test.ts`, `graph-view.test.ts`): each file opts in with `// @vitest-environment jsdom`; the other test files run without a DOM. `test-support.ts` holds what they share. Its `startApp()` loads `index.html` and runs `main.ts` afresh against `FakeBackend`, which answers `invoke` through `mockIPC`, so a new Tauri command needs a case there. jsdom has no layout and no `<dialog>` methods (`polyfillDom` stubs them).
+- **End to end** (`e2e/`): the real app and the real `bd`, driven with `selenium-webdriver`. The `e2e` cargo feature compiles in `tauri-plugin-wdio-webdriver`, a WebDriver server that listens only when `TAURI_WEBDRIVER_PORT` is set. It must never be on in a release. `src-tauri/tauri.e2e.conf.json` gives that build its own identifier and binary name, which keep its storage apart from the real app's (`incognito` would too, but on Linux a second incognito window can't load the page); its `windows` entry replaces the one in `tauri.conf.json`. Native dialogs can't be driven, so `openFolder` sets the recent folder and reloads the page.
 
 ### Adding a backend command
 

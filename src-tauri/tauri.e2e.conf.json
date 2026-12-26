@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "mainBinaryName": "asdlc-dashboard-e2e",
+  "identifier": "com.jasonroberts.asdlc-dashboard.e2e",
+  "app": {
+    "windows": [
+      {
+        "title": "ASDLC Dashboard (e2e)",
+        "width": 1360,
+        "height": 860,
+        "alwaysOnTop": true
+      }
+    ]
+  }
+}
