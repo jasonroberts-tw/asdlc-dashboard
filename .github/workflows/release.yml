@@ -6,6 +6,8 @@
 #
 # The release stays a draft until every platform has uploaded, so a failed build never leaves a
 # published release with missing installers. Re-running the workflow reuses that draft.
+#
+# Nothing is built until the CI workflow's checks have passed on the same commit.
 name: Release
 
 on:
@@ -20,8 +22,15 @@ concurrency:
   group: release-${{ github.ref }}
 
 jobs:
+  checks:
+    name: Checks
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
   create-release:
     name: Create draft release
+    needs: checks
     runs-on: ubuntu-latest
     outputs:
       id: ${{ steps.release.outputs.id }}

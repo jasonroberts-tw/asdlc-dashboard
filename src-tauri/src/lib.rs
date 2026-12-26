@@ -86,7 +86,11 @@ async fn new_window(app: AppHandle, window: WebviewWindow) -> Result<(), String>
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Listens only when the tests set `TAURI_WEBDRIVER_PORT`.
+    #[cfg(feature = "e2e")]
+    let builder = builder.plugin(tauri_plugin_wdio_webdriver::init());
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         // Brings the main window back where it was. The board-N windows open cascaded from
